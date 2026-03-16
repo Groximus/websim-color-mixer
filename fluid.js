@@ -61,21 +61,36 @@ export class FluidSystem {
         particle.x += nx * (particle.size + 0.5);
         particle.y += ny * (particle.size + 0.5);
       }
-      
-
     }
     
-    // Simple particle-particle collision for stacking
-    this.handleParticleCollisions(dt);
+    // Simple particle-particle collision for stacking (softened)
+    this.handleParticleCollisions(dt, physics);
     
     // Color mixing (simplified)
     this.mixColors();
+    
+    // Keep particles inside the container interior after interactions
+    if (physics && physics.container) {
+      const { left, right, bottom } = physics.container;
+      const leftInner = left.bounds.max.x;
+      const rightInner = right.bounds.min.x;
+      const bottomInner = bottom.bounds.min.y;
+      const topInner = left.bounds.min.y;
+      
+      for (const p of this.particles) {
+        const r = p.size;
+        if (p.x < leftInner + r) p.x = leftInner + r;
+        if (p.x > rightInner - r) p.x = rightInner - r;
+        if (p.y > bottomInner - r) p.y = bottomInner - r;
+        if (p.y < topInner + r) p.y = topInner + r;
+      }
+    }
     
     // Remove particles far below screen
     this.particles = this.particles.filter(p => p.y < physics.height + 100);
   }
   
-  handleParticleCollisions(dt) {
+  handleParticleCollisions(dt, physics) {
     const checkRadius = 15;
     
     for (let i = 0; i < this.particles.length; i++) {
@@ -94,23 +109,25 @@ export class FluidSystem {
           const nx = dx / dist;
           const ny = dy / dist;
           
-          // Separate particles
+          // Separate particles more gently to avoid big jumps
           const overlap = minDist - dist;
-          const separationX = nx * overlap * 0.5;
-          const separationY = ny * overlap * 0.5;
+          const separationScale = 0.25; // was 0.5, now softer
+          const separationX = nx * overlap * separationScale;
+          const separationY = ny * overlap * separationScale;
           
           p1.x -= separationX;
           p1.y -= separationY;
           p2.x += separationX;
           p2.y += separationY;
           
-          // Simple elastic collision with damping
+          // Soft elastic collision with stronger damping
           const relVx = p2.vx - p1.vx;
           const relVy = p2.vy - p1.vy;
           const dotProduct = relVx * nx + relVy * ny;
           
           if (dotProduct < 0) {
-            const impulse = dotProduct * 0.5;
+            const impulseScale = 0.25; // was 0.5, now softer
+            const impulse = dotProduct * impulseScale;
             p1.vx += impulse * nx;
             p1.vy += impulse * ny;
             p2.vx -= impulse * nx;
