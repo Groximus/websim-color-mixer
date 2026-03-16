@@ -159,7 +159,8 @@ export class FluidSystem {
         const distSq = dx * dx + dy * dy;
 
         if (distSq < mixRadiusSq) {
-          const mixed = this.colorMixer.mix([newColors[i], newColors[j]]);
+          // Bias mixing toward the newer particle (higher index)
+          const mixed = this.colorMixer.mixWeighted(newColors[i], newColors[j], 0.7);
           newColors[i] = mixed;
           newColors[j] = mixed;
         }
