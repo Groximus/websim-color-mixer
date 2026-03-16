@@ -80,15 +80,20 @@ export class FluidSystem {
         particle.y += ny * particle.size * 0.5;
       }
       
-      // Bounds checking (world boundaries)
-      if (particle.x < 0 || particle.x > physics.width) {
-        particle.vx *= -0.5;
-        particle.x = Math.max(0, Math.min(physics.width, particle.x));
+      // Bounds checking (world boundaries) - hard boundaries
+      if (particle.x - particle.size < 0) {
+        particle.x = particle.size;
+        particle.vx = Math.abs(particle.vx) * 0.3;
+      }
+      if (particle.x + particle.size > physics.width) {
+        particle.x = physics.width - particle.size;
+        particle.vx = -Math.abs(particle.vx) * 0.3;
       }
       
-      if (particle.y > physics.height) {
-        particle.y = physics.height;
-        particle.vy *= -0.3;
+      if (particle.y + particle.size > physics.height) {
+        particle.y = physics.height - particle.size;
+        particle.vy = -Math.abs(particle.vy) * 0.3;
+        particle.vx *= 0.8; // Floor friction
       }
     }
     

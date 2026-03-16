@@ -81,26 +81,47 @@ export class PhysicsEngine {
     
     for (const body of bodies) {
       const bounds = body.bounds;
+      const centerX = (bounds.min.x + bounds.max.x) / 2;
+      const centerY = (bounds.min.y + bounds.max.y) / 2;
+      const halfWidth = (bounds.max.x - bounds.min.x) / 2;
+      const halfHeight = (bounds.max.y - bounds.min.y) / 2;
       
-      if (x + radius > bounds.min.x && 
-          x - radius < bounds.max.x &&
-          y + radius > bounds.min.y && 
-          y - radius < bounds.max.y) {
+      // Find closest point on rectangle to particle
+      const closestX = Math.max(bounds.min.x, Math.min(x, bounds.max.x));
+      const closestY = Math.max(bounds.min.y, Math.min(y, bounds.max.y));
+      
+      // Calculate distance from particle to closest point
+      const dx = x - closestX;
+      const dy = y - closestY;
+      const distSq = dx * dx + dy * dy;
+      
+      // Check if particle overlaps with rectangle
+      if (distSq < radius * radius) {
+        const dist = Math.sqrt(distSq);
         
-        // Calculate collision response
-        const centerX = (bounds.min.x + bounds.max.x) / 2;
-        const centerY = (bounds.min.y + bounds.max.y) / 2;
+        // Determine collision normal based on which edge is closest
+        let nx, ny;
         
-        const dx = x - centerX;
-        const dy = y - centerY;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-        
-        if (distance > 0) {
-          const nx = dx / distance;
-          const ny = dy / distance;
+        if (dist < 0.0001) {
+          // Particle center is inside rectangle, push out from nearest edge
+          const leftDist = Math.abs(x - bounds.min.x);
+          const rightDist = Math.abs(x - bounds.max.x);
+          const topDist = Math.abs(y - bounds.min.y);
+          const bottomDist = Math.abs(y - bounds.max.y);
           
-          return { nx, ny, penetration: radius };
+          const minDist = Math.min(leftDist, rightDist, topDist, bottomDist);
+          
+          if (minDist === leftDist) { nx = -1; ny = 0; }
+          else if (minDist === rightDist) { nx = 1; ny = 0; }
+          else if (minDist === topDist) { nx = 0; ny = -1; }
+          else { nx = 0; ny = 1; }
+        } else {
+          // Normal points from closest point to particle center
+          nx = dx / dist;
+          ny = dy / dist;
         }
+        
+        return { nx, ny, penetration: radius - dist };
       }
     }
     
