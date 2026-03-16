@@ -43,8 +43,8 @@ export class FluidSystem {
       particle.x += particle.vx * dt;
       particle.y += particle.vy * dt;
       
-      // Collision with container
-      const collision = physics.checkCollision(particle.x, particle.y, particle.size);
+      // Collision with container (inflate radius slightly to catch edge cases)
+      const collision = physics.checkCollision(particle.x, particle.y, particle.size + 2);
       if (collision) {
         const { nx, ny } = collision;
         

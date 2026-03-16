@@ -18,7 +18,8 @@ export class PhysicsEngine {
   createContainer() {
     const containerWidth = Math.min(400, this.width * 0.6);
     const containerHeight = this.height * 0.7;
-    const wallThickness = 10;
+    // Make walls thicker so particles are less likely to slip through edges
+    const wallThickness = 40;
     const centerX = this.width / 2;
     const bottomY = this.height - 50;
     
@@ -34,7 +35,8 @@ export class PhysicsEngine {
       bottom: Matter.Bodies.rectangle(
         centerX,
         bottomY,
-        containerWidth,
+        // Extend bottom so it overlaps under the side walls to close any gaps
+        containerWidth + wallThickness * 2,
         wallThickness,
         { isStatic: true, friction: 0.3, restitution: 0.1 }
       ),
@@ -42,14 +44,16 @@ export class PhysicsEngine {
         centerX - containerWidth / 2,
         bottomY - containerHeight / 2,
         wallThickness,
-        containerHeight,
+        // Slightly extend side walls so they overlap the bottom
+        containerHeight + wallThickness,
         { isStatic: true, friction: 0.3, restitution: 0.1 }
       ),
       right: Matter.Bodies.rectangle(
         centerX + containerWidth / 2,
         bottomY - containerHeight / 2,
         wallThickness,
-        containerHeight,
+        // Slightly extend side walls so they overlap the bottom
+        containerHeight + wallThickness,
         { isStatic: true, friction: 0.3, restitution: 0.1 }
       ),
       width: containerWidth,
