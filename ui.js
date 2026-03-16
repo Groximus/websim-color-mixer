@@ -36,6 +36,16 @@ export class UI {
       this.game.particleSize = parseInt(e.target.value);
       sizeValue.textContent = e.target.value;
     });
+
+    // Color transfer speed
+    const colorTransferSpeed = document.getElementById('colorTransferSpeed');
+    const colorTransferValue = document.getElementById('colorTransferValue');
+    colorTransferSpeed.addEventListener('input', (e) => {
+      const val = parseInt(e.target.value);
+      colorTransferValue.textContent = val;
+      // Store directly on the fluid system
+      this.game.fluid.colorTransferSpeed = val;
+    });
     
     // Clear button
     const clearBtn = document.getElementById('clearBtn');

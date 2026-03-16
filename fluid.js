@@ -7,6 +7,9 @@ export class FluidSystem {
     this.damping = 0.99;
     this.colorMixer = new ColorMixer();
     this.maxParticles = 5000;
+
+    // 0–200, where 100 is the default/current behavior
+    this.colorTransferSpeed = 100;
   }
   
   addParticle(x, y, color, size) {
@@ -159,8 +162,10 @@ export class FluidSystem {
         const distSq = dx * dx + dy * dy;
 
         if (distSq < mixRadiusSq) {
-          // Bias mixing toward the newer particle (higher index)
-          const mixed = this.colorMixer.mixWeighted(newColors[i], newColors[j], 0.7);
+          // Map speed 0–200 to a weight, with 100 ≈ previous behavior (~0.7)
+          const speed = this.colorTransferSpeed ?? 100;
+          const w2 = Math.min(1, Math.max(0, (speed / 100) * 0.7));
+          const mixed = this.colorMixer.mixWeighted(newColors[i], newColors[j], w2);
           newColors[i] = mixed;
           newColors[j] = mixed;
         }
