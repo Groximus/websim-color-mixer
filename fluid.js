@@ -141,29 +141,33 @@ export class FluidSystem {
   mixColors() {
     const mixRadius = 12;
     const mixRadiusSq = mixRadius * mixRadius;
-    
-    for (let i = 0; i < this.particles.length; i++) {
-      const particle = this.particles[i];
-      const nearbyColors = [];
-      
-      for (let j = 0; j < this.particles.length; j++) {
-        if (i === j) continue;
-        
-        const other = this.particles[j];
-        const dx = other.x - particle.x;
-        const dy = other.y - particle.y;
+    const n = this.particles.length;
+    if (n < 2) return;
+
+    // Work on a separate color buffer so mixing is symmetric
+    const newColors = new Array(n);
+    for (let i = 0; i < n; i++) {
+      newColors[i] = this.particles[i].color;
+    }
+
+    for (let i = 0; i < n; i++) {
+      const p1 = this.particles[i];
+      for (let j = i + 1; j < n; j++) {
+        const p2 = this.particles[j];
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
         const distSq = dx * dx + dy * dy;
-        
+
         if (distSq < mixRadiusSq) {
-          nearbyColors.push(other.color);
-          if (nearbyColors.length >= 3) break; // Limit mixing calculations
+          const mixed = this.colorMixer.mix([newColors[i], newColors[j]]);
+          newColors[i] = mixed;
+          newColors[j] = mixed;
         }
       }
-      
-      if (nearbyColors.length > 0) {
-        nearbyColors.push(particle.color);
-        particle.color = this.colorMixer.mix(nearbyColors);
-      }
+    }
+
+    for (let i = 0; i < n; i++) {
+      this.particles[i].color = newColors[i];
     }
   }
   
