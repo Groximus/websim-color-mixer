@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport content="width=device-width, initial-scale=1.0">
+  <title>Color Mixer</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="toolbar">
+    <div class="tool-section">
+      <button id="waterTool" class="tool-btn active">Water</button>
+      <button id="clearBtn" class="tool-btn">Clear</button>
+    </div>
+    <div class="color-section">
+      <input type="color" id="colorPicker" value="#ff0000">
+      <div class="color-presets">
+        <button class="preset" data-color="#ff0000" style="background: #ff0000"></button>
+        <button class="preset" data-color="#00ff00" style="background: #00ff00"></button>
+        <button class="preset" data-color="#0000ff" style="background: #0000ff"></button>
+        <button class="preset" data-color="#ffff00" style="background: #ffff00"></button>
+        <button class="preset" data-color="#ff00ff" style="background: #ff00ff"></button>
+        <button class="preset" data-color="#00ffff" style="background: #00ffff"></button>
+      </div>
+    </div>
+    <div class="control-section">
+      <label>Flow Rate: <span id="flowValue">5</span></label>
+      <input type="range" id="flowRate" min="1" max="20" value="5">
+      <label>Particle Size: <span id="sizeValue">4</span></label>
+      <input type="range" id="particleSize" min="2" max="8" value="4">
+    </div>
+  </div>
+  <canvas id="canvas"></canvas>
+  <script type="importmap">
+    {
+      "imports": {
+        "matter-js": "https://esm.sh/matter-js@0.19.0"
+      }
+    }
+  </script>
+  <script type="module" src="main.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
