@@ -4,15 +4,9 @@ export class FluidSystem {
   constructor() {
     this.particles = [];
     this.gravity = 980; // pixels per second squared
-    this.damping = 0.98;
-    this.viscosity = 0.95;
+    this.damping = 0.99;
     this.colorMixer = new ColorMixer();
-    
-    // SPH parameters
-    this.smoothingRadius = 20;
-    this.targetDensity = 1.0;
-    this.pressureMultiplier = 50;
-    this.maxParticles = 3000;
+    this.maxParticles = 5000;
   }
   
   addParticle(x, y, color, size) {
@@ -36,30 +30,18 @@ export class FluidSystem {
   update(deltaTime, physics) {
     const dt = Math.min(deltaTime, 0.016); // Cap at 60fps
     
-    // Calculate densities
-    this.calculateDensities();
-    
-    // Calculate pressures
-    for (const particle of this.particles) {
-      particle.pressure = this.pressureMultiplier * (particle.density - this.targetDensity);
-    }
-    
-    // Apply forces
-    this.applyPressureForces(dt);
-    this.applyViscosity(dt);
-    
     // Update positions
     for (const particle of this.particles) {
       // Apply gravity
       particle.vy += this.gravity * dt;
       
-      // Update position
-      particle.x += particle.vx * dt;
-      particle.y += particle.vy * dt;
-      
       // Apply damping
       particle.vx *= this.damping;
       particle.vy *= this.damping;
+      
+      // Update position
+      particle.x += particle.vx * dt;
+      particle.y += particle.vy * dt;
       
       // Collision with container
       const collision = physics.checkCollision(particle.x, particle.y, particle.size);
@@ -72,15 +54,15 @@ export class FluidSystem {
         particle.vy -= 2 * dot * ny;
         
         // Apply friction
-        particle.vx *= 0.7;
-        particle.vy *= 0.7;
+        particle.vx *= 0.5;
+        particle.vy *= 0.5;
         
         // Move particle out of collision
-        particle.x += nx * particle.size * 0.5;
-        particle.y += ny * particle.size * 0.5;
+        particle.x += nx * (particle.size + 0.5);
+        particle.y += ny * (particle.size + 0.5);
       }
       
-      // Bounds checking (world boundaries) - hard boundaries
+      // Bounds checking (world boundaries)
       if (particle.x - particle.size < 0) {
         particle.x = particle.size;
         particle.vx = Math.abs(particle.vx) * 0.3;
@@ -93,112 +75,73 @@ export class FluidSystem {
       if (particle.y + particle.size > physics.height) {
         particle.y = physics.height - particle.size;
         particle.vy = -Math.abs(particle.vy) * 0.3;
-        particle.vx *= 0.8; // Floor friction
+        particle.vx *= 0.7;
       }
     }
     
-    // Color mixing
+    // Simple particle-particle collision for stacking
+    this.handleParticleCollisions(dt);
+    
+    // Color mixing (simplified)
     this.mixColors();
     
-    // Remove particles that are too far below screen
+    // Remove particles far below screen
     this.particles = this.particles.filter(p => p.y < physics.height + 100);
   }
   
-  calculateDensities() {
-    for (const particle of this.particles) {
-      particle.density = 0;
+  handleParticleCollisions(dt) {
+    const checkRadius = 15;
+    
+    for (let i = 0; i < this.particles.length; i++) {
+      const p1 = this.particles[i];
       
-      for (const other of this.particles) {
-        const dx = other.x - particle.x;
-        const dy = other.y - particle.y;
+      for (let j = i + 1; j < this.particles.length; j++) {
+        const p2 = this.particles[j];
+        
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
         const distSq = dx * dx + dy * dy;
+        const minDist = p1.size + p2.size;
         
-        if (distSq < this.smoothingRadius * this.smoothingRadius) {
-          const dist = Math.sqrt(distSq);
-          const influence = this.smoothingKernel(dist, this.smoothingRadius);
-          particle.density += other.mass * influence;
-        }
-      }
-      
-      particle.density = Math.max(particle.density, 0.01);
-    }
-  }
-  
-  applyPressureForces(dt) {
-    for (const particle of this.particles) {
-      let fx = 0, fy = 0;
-      
-      for (const other of this.particles) {
-        if (particle === other) continue;
-        
-        const dx = other.x - particle.x;
-        const dy = other.y - particle.y;
-        const distSq = dx * dx + dy * dy;
-        
-        if (distSq < this.smoothingRadius * this.smoothingRadius && distSq > 0) {
+        if (distSq < minDist * minDist && distSq > 0) {
           const dist = Math.sqrt(distSq);
           const nx = dx / dist;
           const ny = dy / dist;
           
-          const sharedPressure = (particle.pressure + other.pressure) / 2;
-          const gradientInfluence = this.smoothingKernelGradient(dist, this.smoothingRadius);
+          // Separate particles
+          const overlap = minDist - dist;
+          const separationX = nx * overlap * 0.5;
+          const separationY = ny * overlap * 0.5;
           
-          const forceMagnitude = -sharedPressure * gradientInfluence * other.mass / other.density;
+          p1.x -= separationX;
+          p1.y -= separationY;
+          p2.x += separationX;
+          p2.y += separationY;
           
-          fx += forceMagnitude * nx;
-          fy += forceMagnitude * ny;
-        }
-      }
-      
-      particle.vx += fx * dt / particle.mass;
-      particle.vy += fy * dt / particle.mass;
-    }
-  }
-  
-  applyViscosity(dt) {
-    for (const particle of this.particles) {
-      for (const other of this.particles) {
-        if (particle === other) continue;
-        
-        const dx = other.x - particle.x;
-        const dy = other.y - particle.y;
-        const distSq = dx * dx + dy * dy;
-        
-        if (distSq < this.smoothingRadius * this.smoothingRadius) {
-          const dist = Math.sqrt(distSq);
-          const influence = this.smoothingKernel(dist, this.smoothingRadius);
+          // Simple elastic collision with damping
+          const relVx = p2.vx - p1.vx;
+          const relVy = p2.vy - p1.vy;
+          const dotProduct = relVx * nx + relVy * ny;
           
-          const dvx = other.vx - particle.vx;
-          const dvy = other.vy - particle.vy;
-          
-          particle.vx += dvx * influence * this.viscosity * dt;
-          particle.vy += dvy * influence * this.viscosity * dt;
+          if (dotProduct < 0) {
+            const impulse = dotProduct * 0.5;
+            p1.vx += impulse * nx;
+            p1.vy += impulse * ny;
+            p2.vx -= impulse * nx;
+            p2.vy -= impulse * ny;
+          }
         }
       }
     }
-  }
-  
-  smoothingKernel(dist, radius) {
-    if (dist >= radius) return 0;
-    
-    const volume = (Math.PI * Math.pow(radius, 4)) / 6;
-    return (radius - dist) * (radius - dist) / volume;
-  }
-  
-  smoothingKernelGradient(dist, radius) {
-    if (dist >= radius || dist < 0.0001) return 0;
-    
-    const volume = (Math.PI * Math.pow(radius, 4)) / 6;
-    return -2 * (radius - dist) / volume;
   }
   
   mixColors() {
-    const mixRadius = 15;
+    const mixRadius = 12;
+    const mixRadiusSq = mixRadius * mixRadius;
     
     for (let i = 0; i < this.particles.length; i++) {
       const particle = this.particles[i];
-      const nearbyColors = [particle.color];
-      let totalInfluence = 1;
+      const nearbyColors = [];
       
       for (let j = 0; j < this.particles.length; j++) {
         if (i === j) continue;
@@ -208,14 +151,14 @@ export class FluidSystem {
         const dy = other.y - particle.y;
         const distSq = dx * dx + dy * dy;
         
-        if (distSq < mixRadius * mixRadius) {
-          const influence = 1 - Math.sqrt(distSq) / mixRadius;
+        if (distSq < mixRadiusSq) {
           nearbyColors.push(other.color);
-          totalInfluence += influence;
+          if (nearbyColors.length >= 3) break; // Limit mixing calculations
         }
       }
       
-      if (nearbyColors.length > 1) {
+      if (nearbyColors.length > 0) {
+        nearbyColors.push(particle.color);
         particle.color = this.colorMixer.mix(nearbyColors);
       }
     }
